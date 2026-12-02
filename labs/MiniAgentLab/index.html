@@ -342,10 +342,11 @@
             html { scroll-behavior: auto; }
             *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
         }
+            @media (max-width: 680px) { [style*="nowrap"] { white-space: normal !important; } }
     </style>
 <style>
         /* 本页新增：阶段卡片、清单、三栏与提示样式 */
-        .stage-list { display: grid; gap: 14px; margin-top: 18px; }
+        .stage-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 18px; }
         .stage-card {
             display: grid;
             grid-template-columns: 84px minmax(0, 1fr);
@@ -440,9 +441,10 @@
             .stage-card { grid-template-columns: 72px minmax(0, 1fr); gap: 14px; }
         }
         @media (max-width: 680px) {
-            .stage-card { grid-template-columns: 1fr; gap: 12px; }
+            .stage-card { grid-template-columns: minmax(0, 1fr); gap: 12px; }
             .stage-no { justify-items: start; height: auto; padding: 7px 13px; }
             .stage-no span, .stage-no strong { display: inline; }
+            .table-wrap table { font-size: 0.8rem; }
         }
     </style>
 </head>
