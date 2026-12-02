@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="摩天轮程序的修改与验证：先做出 v0 通过 110 个判题用例，再做改名字、改排版、拆文件、换实现四轮修改，最后写 match_functions.py 比较同名匹配与文本相似度两种函数追踪办法。">
+    <meta name="theme-color" content="#f4f7f4">
+    <title>改四遍代码，还能认出同一个函数吗？ | AgentLab 本科实验</title>
+<style>
+        :root {
+            color-scheme: light;
+            --ink: #183638;
+            --muted: #5d7270;
+            --paper: #f4f7f4;
+            --card: #ffffff;
+            --line: #dce7e1;
+            --green: #087e68;
+            --green-dark: #075e52;
+            --mint: #d9f4e7;
+            --orange: #ff895f;
+            --lavender: #e9e8ff;
+            --shadow: 0 20px 60px rgba(25, 59, 52, 0.08);
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        [id] { scroll-margin-top: 18px; }
+
+        body {
+            margin: 0;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 88% 2%, rgba(233, 232, 255, 0.85), transparent 24rem),
+                var(--paper);
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            line-height: 1.7;
+            letter-spacing: 0;
+        }
+
+        a { color: inherit; }
+        a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible {
+            outline: 3px solid var(--orange);
+            outline-offset: 3px;
+        }
+
+        .shell { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+
+        .topbar {
+            display: flex;
+            min-height: 80px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 22px;
+            border-bottom: 1px solid rgba(24, 54, 56, 0.1);
+        }
+        .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+        .brand-mark {
+            display: grid;
+            width: 40px;
+            height: 40px;
+            place-items: center;
+            border-radius: 13px 13px 13px 4px;
+            color: white;
+            background: var(--green);
+            font-size: 0.8rem;
+            font-weight: 900;
+        }
+        .brand-name { display: block; font-size: 1.02rem; font-weight: 850; }
+        .brand-sub { display: block; margin-top: -3px; color: var(--muted); font-size: 0.7rem; font-weight: 600; }
+        .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+        .nav a { color: var(--muted); font-size: 0.86rem; font-weight: 650; text-decoration: none; }
+        .nav a:hover { color: var(--green); }
+        .nav .home-link { padding: 9px 13px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.02fr 0.98fr;
+            align-items: stretch;
+            gap: 42px;
+            padding: 54px 0 34px;
+        }
+        .hero > div:first-child { display: flex; flex-direction: column; justify-content: center; }
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            align-self: flex-start;
+            padding: 7px 12px;
+            border: 1px solid #cfe5da;
+            border-radius: 999px;
+            color: var(--green-dark);
+            background: rgba(255, 255, 255, 0.72);
+            font-size: 0.8rem;
+            font-weight: 750;
+        }
+        .kicker-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 4px rgba(255, 137, 95, 0.16); }
+        h1 { margin: 21px 0 16px; max-width: 640px; font-size: 2.85rem; line-height: 1.2; }
+        h1 .accent { color: var(--green); }
+        .hero-copy { max-width: 600px; color: var(--muted); font-size: 1.02rem; }
+        .hero-copy strong { color: var(--ink); }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 24px; }
+        .button {
+            display: inline-flex;
+            min-height: 47px;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0 18px;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            font: inherit;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.18s ease, background 0.18s ease;
+        }
+        .button:hover { transform: translateY(-2px); }
+        .button-primary { color: white; background: var(--green); box-shadow: 0 10px 22px rgba(8, 126, 104, 0.2); }
+        .button-primary:hover { background: var(--green-dark); }
+        .button-secondary { border-color: var(--line); color: var(--ink); background: rgba(255,255,255,0.78); }
+        .hero-notes { display: flex; flex-wrap: wrap; gap: 8px 17px; margin-top: 20px; color: var(--muted); font-size: 0.85rem; }
+        .hero-notes span::before { content: "✓"; margin-right: 6px; color: var(--green); font-weight: 900; }
+
+        .example-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 21px;
+            border: 1px solid rgba(255,255,255,0.86);
+            border-radius: 26px;
+            background: linear-gradient(155deg, #eef0ff 0%, #e4f5ec 60%, #e7f8ee 100%);
+            box-shadow: var(--shadow);
+        }
+        .example-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .example-title { color: var(--green-dark); font-size: 0.74rem; font-weight: 900; }
+        .example-badge { padding: 3px 8px; border-radius: 999px; color: #5652a0; background: rgba(233,232,255,0.9); font-size: 0.66rem; font-weight: 850; }
+        .example-body {
+            margin-top: 11px;
+            padding: 13px 14px;
+            border-radius: 11px;
+            color: #e8f2ee;
+            background: var(--ink);
+            font-family: "Cascadia Code", Consolas, monospace;
+            font-size: 0.73rem;
+            line-height: 1.75;
+            white-space: pre-wrap;
+        }
+        .example-verdict { display: inline-flex; align-self: flex-start; margin-top: 10px; padding: 5px 10px; border-radius: 999px; color: var(--green-dark); background: rgba(217,244,231,0.95); font-size: 0.72rem; font-weight: 850; }
+
+        .toc-strip { padding: 0 0 40px; }
+        .toc { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 18px; border-top: 1px solid rgba(24, 54, 56, 0.08); }
+        .toc-label { align-self: center; margin-right: 4px; color: var(--muted); font-size: 0.76rem; font-weight: 850; letter-spacing: 0.06em; text-transform: uppercase; }
+        .toc a {
+            padding: 8px 13px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            color: var(--muted);
+            background: rgba(255, 255, 255, 0.8);
+            font-size: 0.82rem;
+            font-weight: 750;
+            text-decoration: none;
+        }
+        .toc a:hover { border-color: #b9d8c9; color: var(--green); }
+
+        .section { padding: 60px 0; }
+        .section-white { border-top: 1px solid rgba(24,54,56,0.06); border-bottom: 1px solid rgba(24,54,56,0.06); background: rgba(255,255,255,0.7); }
+        .section-heading { max-width: 980px; margin-bottom: 24px; }
+        .section-kicker { margin: 0 0 7px; color: var(--green); font-size: 0.74rem; font-weight: 850; text-transform: uppercase; letter-spacing: 0.04em; }
+        h2 { margin: 0; font-size: 2.1rem; line-height: 1.26; }
+        h3 { font-size: 1.1rem; line-height: 1.4; }
+        .section-heading p { margin: 10px 0 0; color: var(--muted); }
+        code { font-family: "Cascadia Code", Consolas, "Courier New", monospace; font-size: 0.88em; }
+        .prose { color: var(--muted); font-size: 0.94rem; }
+        .prose p { margin: 0 0 12px; }
+        .prose strong { color: var(--ink); }
+        .block { margin-top: 22px; }
+        .block:first-child { margin-top: 0; }
+        .block-title { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: 1.06rem; }
+        .block-title .idx { color: var(--green); font-family: "Cascadia Code", Consolas, monospace; font-size: 0.82rem; font-weight: 900; }
+
+        .quiz-stack { display: grid; gap: 13px; margin-top: 14px; }
+        .quiz-card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 10px 30px rgba(25,59,52,0.05); }
+        .quiz-num { margin: 0 0 4px; color: var(--green); font-size: 0.72rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
+        .quiz-q { margin: 0; font-size: 0.95rem; }
+        .judge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+        .judge-btn {
+            min-width: 92px;
+            min-height: 40px;
+            padding: 0 16px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            color: var(--ink);
+            background: #fbfdfc;
+            font: inherit;
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: border-color 0.16s ease, background 0.16s ease;
+        }
+        .judge-btn:hover { border-color: #b9d8c9; background: #f4fbf7; }
+        .judge-btn[aria-pressed="true"] { border-color: var(--green); background: #eefaf4; box-shadow: 0 0 0 1px var(--green) inset; }
+        .judge-feedback { display: none; margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 0.86rem; }
+        .judge-feedback.show { display: block; }
+        .judge-feedback.ok { border: 1px solid #bfe3d1; background: #effaf4; }
+        .judge-feedback.no { border: 1px solid #f3cdbf; background: #fff5f0; }
+        .judge-feedback.unsure { border: 1px solid #ddd7f5; background: #f5f3ff; }
+        .judge-feedback strong { display: block; margin-bottom: 3px; }
+        .judge-feedback.ok strong { color: var(--green-dark); }
+        .judge-feedback.no strong { color: #a14428; }
+        .judge-feedback.unsure strong { color: #5652a0; }
+        .judge-feedback .choice-line { display: block; margin-bottom: 5px; color: var(--muted); font-size: 0.79rem; }
+
+        .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: white; }
+        table { width: 100%; min-width: 540px; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eaf1ed; vertical-align: top; }
+        th { color: var(--green-dark); background: #f7faf8; font-size: 0.73rem; font-weight: 850; }
+        tbody tr:last-child td { border-bottom: 0; }
+        td code { font-size: 0.82em; }
+
+        .panel { padding: 16px 17px; border: 1px solid var(--line); border-radius: 13px; background: white; }
+        .panel h4 { margin: 0 0 8px; font-size: 0.92rem; }
+        .panel ul, .panel ol { margin: 0; padding-left: 1.15rem; color: var(--muted); font-size: 0.86rem; }
+        .panel li + li { margin-top: 5px; }
+        .panel strong { color: var(--ink); }
+        .note { margin-top: 14px; padding: 13px 15px; border: 1px dashed #c9ded3; border-radius: 11px; color: var(--muted); background: #fbfdfc; font-size: 0.86rem; }
+        .note strong { color: var(--green-dark); }
+        .split-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin-top: 14px; }
+        .split-grid .panel h4 { color: var(--green-dark); }
+        .split-grid .panel.muted h4 { color: #5652a0; }
+
+        .code-card { overflow: hidden; border: 1px solid #14383b; border-radius: 13px; background: #0f2c2f; }
+        .code-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 13px; background: #153a3d; }
+        .code-name { color: #a9d3c4; font-family: "Cascadia Code", Consolas, monospace; font-size: 0.74rem; }
+        .code-btn {
+            padding: 5px 10px;
+            border: 1px solid rgba(255,255,255,0.22);
+            border-radius: 7px;
+            color: #dcece5;
+            background: rgba(255,255,255,0.08);
+            font: inherit;
+            font-size: 0.74rem;
+            font-weight: 750;
+            cursor: pointer;
+        }
+        .code-btn:hover { background: rgba(255,255,255,0.18); }
+        pre.code {
+            margin: 0;
+            padding: 14px 16px;
+            overflow-x: auto;
+            color: #e8f2ee;
+            font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+            font-size: 0.78rem;
+            line-height: 1.7;
+            tab-size: 4;
+        }
+        .out-card { overflow: hidden; border: 1px solid #14383b; border-radius: 13px; background: #0b2427; }
+        pre.out-block {
+            margin: 0;
+            padding: 13px 16px;
+            overflow-x: auto;
+            color: #d7e8e2;
+            font-family: "Cascadia Code", Consolas, monospace;
+            font-size: 0.76rem;
+            line-height: 1.75;
+        }
+
+        .task-card { padding: 23px; border: 1px solid #cfe5da; border-radius: 19px; background: linear-gradient(145deg, #ffffff 0%, #f2fbf6 100%); box-shadow: var(--shadow); }
+        .task-top { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+        .task-badge { padding: 5px 10px; border-radius: 999px; color: var(--green-dark); background: var(--mint); font-size: 0.73rem; font-weight: 850; }
+        .task-badge.orange { color: #a75424; background: #fff0df; }
+        .task-badge.lav { color: #5652a0; background: var(--lavender); }
+        .task-grid { display: grid; gap: 1px; overflow: hidden; border: 1px solid #e1eee7; border-radius: 12px; background: #e1eee7; }
+        .task-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); background: white; }
+        .task-label { padding: 13px 15px; color: var(--green-dark); background: #f3faf6; font-size: 0.82rem; font-weight: 850; }
+        .task-value { padding: 13px 15px; font-size: 0.87rem; }
+        .contact-value { color: var(--green-dark); font-weight: 800; }
+        .mail-link { color: var(--green-dark); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+        .resource-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .resource-btn { display: inline-flex; min-height: 38px; align-items: center; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--green-dark); background: white; font-size: 0.81rem; font-weight: 750; text-decoration: none; }
+        .resource-btn:hover { border-color: #b9d8c9; background: #f7fbf9; }
+        .resource-btn.solid { border-color: var(--green); color: white; background: var(--green); }
+        .resource-btn.solid:hover { background: var(--green-dark); }
+
+        .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-top: 15px; counter-reset: step; }
+        .step { padding: 14px 12px 13px 39px; position: relative; border: 1px solid var(--line); border-radius: 11px; background: white; counter-increment: step; }
+        .step::before { content: counter(step); position: absolute; left: 12px; top: 14px; display: grid; width: 19px; height: 19px; place-items: center; border-radius: 50%; color: white; background: var(--green); font-size: 0.64rem; font-weight: 900; }
+        .step strong { display: block; font-size: 0.83rem; }
+        .step span { display: block; margin-top: 3px; color: var(--muted); font-size: 0.76rem; }
+
+        .result-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+        .result-card { padding: 16px; border: 1px solid var(--line); border-radius: 13px; background: white; }
+        .result-card h4 { margin: 0 0 6px; font-size: 0.9rem; }
+        .result-card p { margin: 0 0 10px; color: var(--muted); font-size: 0.82rem; }
+        .result-card .out-block { border: 1px solid #14383b; border-radius: 9px; font-size: 0.72rem; }
+
+        .boundary-card { padding: 20px 22px; border: 1px solid #f3d3c7; border-radius: 16px; background: #fff8f5; }
+        .boundary-card h3 { margin: 0 0 8px; color: #a14428; font-size: 1rem; }
+        .boundary-card ul { margin: 0; padding-left: 1.1rem; color: #7b4a38; font-size: 0.86rem; }
+        .boundary-card li + li { margin-top: 6px; }
+        .boundary-card strong { color: #a14428; }
+
+        .contact-card { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 18px; margin-top: 16px; }
+        .contact-main { padding: 22px; border: 1px solid #cfe5da; border-radius: 16px; background: linear-gradient(145deg, #ffffff 0%, #f2fbf6 100%); }
+        .contact-main h3 { margin: 0 0 8px; font-size: 1.04rem; }
+        .contact-main p { margin: 0 0 10px; color: var(--muted); font-size: 0.88rem; }
+        .contact-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 10px 12px; border: 1px solid #e1eee7; border-radius: 10px; background: white; font-size: 0.88rem; }
+        .contact-line + .contact-line { margin-top: 8px; }
+        .contact-line span:first-child { color: var(--muted); font-size: 0.78rem; font-weight: 800; }
+
+        details.appendix { margin-top: 13px; border: 1px solid var(--line); border-radius: 13px; background: white; overflow: hidden; }
+        details.appendix > summary { padding: 14px 16px; color: var(--green-dark); font-size: 0.9rem; font-weight: 850; cursor: pointer; }
+        .appendix-body { padding: 0 16px 16px; }
+        .appendix-body > * + * { margin-top: 12px; }
+
+        footer { padding: 26px 0 36px; color: var(--muted); font-size: 0.83rem; }
+        .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; padding-top: 20px; border-top: 1px solid var(--line); }
+
+        @media (max-width: 920px) {
+            .hero { grid-template-columns: 1fr; gap: 28px; padding: 46px 0 30px; }
+            h1 { font-size: 2.4rem; }
+            h2 { font-size: 1.85rem; }
+            .split-grid, .result-grid, .contact-card { grid-template-columns: 1fr; }
+            .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .nav a:not(.home-link) { display: none; }
+        }
+
+        @media (max-width: 680px) {
+            .shell { width: min(100% - 28px, 560px); }
+            .topbar { min-height: 70px; }
+            h1 { font-size: 1.95rem; }
+            h2 { font-size: 1.55rem; }
+            .section { padding: 44px 0; }
+            .steps { grid-template-columns: 1fr; }
+            .task-row { grid-template-columns: 1fr; }
+            .task-label { padding-bottom: 4px; }
+            .task-value { padding-top: 4px; }
+            .judge-btn { flex: 1 1 30%; min-width: 0; }
+            pre.code, pre.out-block { font-size: 0.73rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+        }
+            @media (max-width: 680px) { [style*="nowrap"] { white-space: normal !important; } }
+    </style>
+<style>
+        /* 本页新增：阶段卡片、代码展开、清单与进度、表格补充 */
+        .stage-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 18px; }
+        .stage-card {
+            display: grid;
+            grid-template-columns: 84px minmax(0, 1fr);
+            gap: 18px;
+            padding: 18px 20px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: white;
+            box-shadow: 0 10px 30px rgba(25, 59, 52, 0.05);
+        }
+        .stage-no {
+            display: grid;
+            gap: 2px;
+            align-content: center;
+            justify-items: center;
+            align-self: start;
+            height: 62px;
+            border-radius: 14px;
+            color: var(--green-dark);
+            background: var(--mint);
+        }
+        .stage-no span { font-size: 0.66rem; font-weight: 850; letter-spacing: 0.08em; }
+        .stage-no strong { font-size: 1.28rem; font-weight: 900; line-height: 1; }
+        .stage-body h3 { margin: 0 0 4px; font-size: 1.04rem; }
+        .stage-body p { margin: 0 0 8px; color: var(--muted); font-size: 0.88rem; }
+        .stage-body p strong { color: var(--ink); }
+        .stage-body ul { margin: 0; padding-left: 1.15rem; color: var(--muted); font-size: 0.86rem; }
+        .stage-body li + li { margin-top: 4px; }
+        .file-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin: 0 0 9px;
+            padding: 3px 9px;
+            border: 1px solid #d7e7df;
+            border-radius: 7px;
+            color: var(--green-dark);
+            background: #f5fbf8;
+            font-family: "Cascadia Code", Consolas, monospace;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .file-link:hover { border-color: #b9d8c9; background: #eefaf3; }
+        .stage-deliver {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border: 1px dashed #c9ded3;
+            border-radius: 10px;
+            color: var(--muted);
+            background: #fbfdfc;
+            font-size: 0.83rem;
+        }
+        .stage-deliver strong { color: var(--green-dark); }
+
+        .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+        .mini-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+        .code-card pre.code {
+            margin: 0;
+            padding: 15px 16px;
+            overflow-x: auto;
+            color: #dcf3e9;
+            font-family: "Cascadia Code", Consolas, monospace;
+            font-size: 0.76rem;
+            line-height: 1.62;
+            tab-size: 4;
+        }
+        .code-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .code-btn {
+            padding: 4px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            border-radius: 7px;
+            color: #dff3ea;
+            background: rgba(255, 255, 255, 0.1);
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .code-btn:hover { background: rgba(255, 255, 255, 0.18); }
+
+        .reveal {
+            margin-top: 13px;
+            overflow: hidden;
+            border: 1px solid #14383b;
+            border-radius: 13px;
+            background: #0f2c2f;
+        }
+        .reveal > summary {
+            padding: 11px 14px;
+            color: #a9d3c4;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            list-style: none;
+        }
+        .reveal > summary::-webkit-details-marker { display: none; }
+        .reveal > summary::before { content: "▸ "; }
+        .reveal[open] > summary::before { content: "▾ "; }
+        .reveal > summary:hover { color: #d9f4e7; }
+
+        .check-list { display: grid; gap: 8px; margin-top: 13px; }
+        .check-item {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            padding: 11px 13px;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            background: white;
+            font-size: 0.88rem;
+        }
+        .check-item input { flex: 0 0 auto; width: 16px; height: 16px; margin: 4px 0 0; accent-color: var(--green); cursor: pointer; }
+        .check-item span { color: var(--muted); }
+        .check-item strong { color: var(--ink); }
+        .progress-wrap { display: flex; align-items: center; gap: 11px; margin-top: 12px; color: var(--muted); font-size: 0.79rem; font-weight: 800; }
+        .progress-bar { flex: 1; height: 7px; border-radius: 999px; background: #e6efea; overflow: hidden; }
+        .progress-fill { width: 0; height: 100%; border-radius: 999px; background: var(--green); transition: width 0.2s ease; }
+
+        .note.warn { border-color: #f3cdbf; color: #7b4a38; background: #fff8f5; }
+        .note.warn strong { color: #a14428; }
+        .quote-box {
+            margin-top: 12px;
+            padding: 14px 16px;
+            border-left: 3px solid var(--green);
+            border-radius: 0 11px 11px 0;
+            color: var(--muted);
+            background: #f4fbf7;
+            font-size: 0.87rem;
+        }
+        .repo-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .example-body code { color: #0f2c2f; background: rgba(255, 255, 255, 0.72); padding: 1px 4px; border-radius: 4px; font-size: 0.78rem; }
+        table code, .prose code, .task-value code, .stage-body code, .note code {
+            padding: 1px 5px;
+            border-radius: 5px;
+            color: var(--green-dark);
+            background: #eef7f2;
+            font-family: "Cascadia Code", Consolas, monospace;
+            font-size: 0.85em;
+        }
+
+        @media (max-width: 920px) {
+            .mini-grid, .mini-grid.two { grid-template-columns: 1fr; }
+            .stage-card { grid-template-columns: 72px minmax(0, 1fr); gap: 14px; }
+        }
+        @media (max-width: 680px) {
+            .stage-card { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+            .stage-no { justify-items: start; height: auto; padding: 7px 13px; }
+            .stage-no span, .stage-no strong { display: inline; }
+            .table-wrap table { font-size: 0.8rem; }
+            .toc { gap: 6px; }
+        }
+            @media (max-width: 680px) { [style*="nowrap"] { white-space: normal !important; } }
+    </style>
+</head>
+<body>
+    <header class="shell topbar">
+        <a class="brand" href="#top" aria-label="改动溯源任务首页">
+            <span class="brand-mark">溯源</span>
+            <span><span class="brand-name">FerrisWheelLab</span><span class="brand-sub">改动溯源实验</span></span>
+        </a>
+        <nav class="nav" aria-label="主导航">
+            <a href="#about">任务概况</a>
+            <a href="#problem">题目与判题</a>
+            <a href="#rounds">四轮修改</a>
+            <a href="#record">实验记录</a>
+            <a href="#match">函数追踪</a>
+            <a href="#delivery">交付与自查</a>
+            <a href="#contact">接应与联系</a>
+            <a class="home-link" href="../../agentlab/">返回 AgentLab ↗</a>
+        </nav>
+    </header>
+
+    <main id="top">
+        <section class="shell hero" aria-labelledby="hero-title">
+            <div>
+                <span class="kicker"><span class="kicker-dot"></span>入门任务 · Python · 只用标准库</span>
+                <h1 id="hero-title">改四遍代码，<br><span class="accent">还能认出同一个函数吗？</span></h1>
+                <p class="hero-copy">
+                    同一个函数，改掉名字、重排空行、拆到另一个文件、换成另一种实现之后，它在代码里留下的「指纹」还剩多少？这个任务从一道摩天轮题开始：<strong>先写出能通过判题的 v0，再做四轮性质不同的修改，最后写一个小工具，让它自己判断新版本里的函数来自旧版本的哪一个。</strong>
+                </p>
+                <div class="hero-actions">
+                    <a class="button button-primary" href="#problem">从题目开始 <span aria-hidden="true">→</span></a>
+                    <a class="button button-secondary" href="#rounds">直接看四轮修改</a>
+                    <a class="button button-secondary" href="ferris_wheel_starter.zip" download>下载 starter 包</a>
+                </div>
+                <div class="hero-notes">
+                    <span>判题自带 110 个用例</span>
+                    <span>只需 Python 3.9 与标准库</span>
+                    <span>建议 2—3 小时一次做完</span>
+                    <span>不联网、不用真实密钥</span>
+                </div>
+            </div>
+
+            <aside class="example-card" aria-label="一次改名修改的对照">
+                <div class="example-head">
+                    <span class="example-title">一次改名字的对照 · v0 → v1</span>
+                    <span class="example-badge">示例说明</span>
+                </div>
+                <div class="example-body">v0  <code>minimum_gondolas(weights, limit)</code>
+v1  <code>count_cabins(weights, limit)</code>
+    ← 只改了名字，计算过程一行没动
+
+判题：<code>python judge.py v1</code>
+→ Functional tests: 110/110
+
+但「这是同一个函数」这个结论，
+判题脚本并不知道，也没有记录。</div>
+                <span class="example-verdict">测试全过 ≠ 已经能追踪改动</span>
+            </aside>
+        </section>
+
+        <div class="shell toc-strip">
+            <nav class="toc" aria-label="页面目录">
+                <a href="#about">任务概况与准备</a>
+                <a href="#problem">题目与判题</a>
+                <a href="#rounds">四轮修改</a>
+                <a href="#record">实验记录</a>
+                <a href="#match">函数追踪</a>
+                <a href="#delivery">交付与自查</a>
+                <a href="#contact">接应与联系</a>
+            </nav>
+        </div>
+
+        <section class="section section-white" id="about" aria-labelledby="about-title">
+            <div class="shell">
+                <div class="section-heading">
+                    <p class="section-kicker">About · 任务概况</p>
+                    <h2 id="about-title">先看清要走多远，再决定从哪一段开始</h2>
+                    <p>整个任务是一条线：做出 v0 → 四轮修改得到 v1—v4 → 填实验记录 → 写 match_functions.py 比较两种匹配办法。中途每一步都有判题脚本兜底，不会因为「改坏了」而卡住。</p>
+                </div>
+
+                <div class="task-card">
+                    <div class="task-top">
+                        <span class="task-badge">入门任务</span>
+                        <span class="task-badge lav">Python 实践</span>
+                        <span class="task-badge orange">一次可做完</span>
+                    </div>
+                    <div class="task-grid">
+                        <div class="task-row"><div class="task-label">适合谁</div><div class="task-value">会 Python 的列表、循环、函数，了解排序的本科生；不要求算法竞赛经验</div></div>
+                        <div class="task-row"><div class="task-label">第一个小任务</div><div class="task-value">写出 <code>v0/solution.py</code> 并通过 <code>python judge.py v0</code>，再做四轮修改得到 v1—v4，最后写 <code>match_functions.py</code> 对四对相邻版本做函数匹配</div></div>
+                        <div class="task-row"><div class="task-label">预计投入</div><div class="task-value">建议 2—3 小时按顺序做完，可以分两次；具体取决于你改代码和排查报错的熟练程度。<strong>这是安排建议，不是实测耗时</strong></div></div>
+                        <div class="task-row"><div class="task-label">第一次交付</div><div class="task-value">v0—v4 五个可运行版本、<code>实验记录.txt</code>、<code>match_functions.py</code> 与四对版本的预测对照表，以及一段结论</div></div>
+                        <div class="task-row"><div class="task-label">后续可以做什么</div><div class="task-value">把同样的做法扩展到多文件项目、Java/C 代码；加入水印再观察改动后的残留；比较更多匹配策略</div></div>
+                        <div class="task-row"><div class="task-label">材料</div><div class="task-value"><code>题目.txt</code>、<code>judge.py</code>（判题脚本）、<code>reference/solution.py</code>（参考实现）、<code>record_template.txt</code>（实验记录模板）</div></div>
+                        <div class="task-row"><div class="task-label">谁来接应</div><div class="task-value">张敏烨</div></div>
+                        <div class="task-row"><div class="task-label">怎么联系</div><div class="task-value contact-value"><a class="mail-link" href="mailto:zhzhangminye@163.com">zhzhangminye@163.com</a></div></div>
+                    </div>
+                    <div class="resource-row">
+                        <a class="resource-btn solid" href="ferris_wheel_starter.zip" download>下载 starter 压缩包</a>
+                        <a class="resource-btn" href="problem.txt" download>题目.txt</a>
+                        <a class="resource-btn" href="judge.py" download>judge.py</a>
+                        <a class="resource-btn" href="reference/solution.py" download>参考实现 solution.py</a>
+                        <a class="resource-btn" href="record_template.txt" download>实验记录模板</a>
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">2.1</span>这个任务想让你学会什么</h3>
+                    <div class="prose">
+                        <p>写出一道算法题通常就结束了；这个任务关注的是<strong>写完之后发生的事</strong>：代码被人改动，改动的形式又不止一种——有的只动名字，有的只动排版，有的把函数搬到别的文件，有的把整个实现思路换掉。对每一种改动，函数级别的追踪方法表现并不一样。</p>
+                        <p>你会亲手制造这四种改动，所以<strong>每对的「实际对应关系」是确定的、你自己写下的</strong>；然后用两种简单办法去猜，就能直接看出哪种办法在哪类改动上失灵。这正是代码来源识别、水印与抄袭检测里最基础的一步。</p>
+                        <p>完成之后，你应能解释：为什么改名最容易让「同名匹配」失效；为什么排版改动会把文本相似度拉低却不会改变逻辑；为什么拆文件后要同时考虑文件路径；为什么换实现后相似度可能直接掉到阈值以下。</p>
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">2.2</span>需要什么基础</h3>
+                    <div class="mini-grid">
+                        <div class="panel">
+                            <h4>开始前需要会的</h4>
+                            <ul>
+                                <li>Python 的列表、循环、函数定义与返回值</li>
+                                <li>会用 <code>sorted()</code> 和下标访问，能读懂双指针写法</li>
+                                <li>会在终端运行 <code>python judge.py v0</code> 这类命令并阅读输出</li>
+                            </ul>
+                        </div>
+                        <div class="panel">
+                            <h4>可以边做边学的</h4>
+                            <ul>
+                                <li><code>collections.deque</code> 的 <code>pop()</code> 与 <code>popleft()</code></li>
+                                <li><code>ast</code> 模块：怎么从源码里取出每个函数的名称和原文</li>
+                                <li><code>difflib.SequenceMatcher().ratio()</code> 怎么给出 0—1 的相似度</li>
+                            </ul>
+                        </div>
+                        <div class="panel">
+                            <h4>第一次不用先会的</h4>
+                            <ul>
+                                <li>不需要安装任何第三方包，只用标准库</li>
+                                <li>不需要联网，判题与匹配都在本地完成</li>
+                                <li>不需要做深度学习或训练模型，这与本任务的「溯源」不是一回事</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">2.3</span>四轮修改分别动到了什么</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>版本</th><th>改动类别</th><th>名字</th><th>代码文本</th><th>函数边界</th></tr></thead>
+                            <tbody>
+                                <tr><td>v0 → v1</td><td>改名字</td><td>变了</td><td>基本不变</td><td>不变</td></tr>
+                                <tr><td>v1 → v2</td><td>改排版</td><td>不变</td><td>变了（空行、折行、注释）</td><td>不变</td></tr>
+                                <tr><td>v2 → v3</td><td>拆文件</td><td>不变</td><td>基本不变</td><td><strong>变了（换到 seating.py）</strong></td></tr>
+                                <tr><td>v3 → v4</td><td>换实现</td><td>不变</td><td><strong>大幅变化</strong></td><td>不变</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="note">这张表是阅读顺序的索引，不是研究结论：方法 A（同名匹配）与方法 B（文本相似度）在每一行的表现，要等你把 <code>match_functions.py</code> 跑出结果后自己填进对照表。</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="problem" aria-labelledby="problem-title">
+            <div class="shell">
+                <div class="section-heading">
+                    <p class="section-kicker">Problem · 题目与判题</p>
+                    <h2 id="problem-title">先把这道题做对，再谈改动</h2>
+                    <p>摩天轮是 CSES 1090 真题：<code>n</code> 个孩子、每个座舱最多两人、两人体重之和不能超过限重 <code>x</code>，求最少座舱数。题目不难，正适合把注意力放在后面的改动实验上。</p>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">4.1</span>题意、样例与数据范围</h3>
+                    <div class="mini-grid two">
+                        <div class="panel">
+                            <h4>输入输出</h4>
+                            <ul>
+                                <li>第一行：孩子人数 <code>n</code> 与座舱限重 <code>x</code></li>
+                                <li>第二行：<code>n</code> 个孩子的体重，用空格分隔</li>
+                                <li>输出：一个整数，最少需要的座舱数</li>
+                                <li>程序要提供 <code>solve(text)</code>：接收完整输入字符串，返回答案字符串；同时支持从标准输入读、向标准输出打印</li>
+                            </ul>
+                        </div>
+                        <div class="panel">
+                            <h4>官方样例手算</h4>
+                            <ul>
+                                <li>输入 <code>4 10</code> / <code>7 2 3 9</code></li>
+                                <li>7 与 3 合坐（7 + 3 = 10，正好到限重）</li>
+                                <li>9 单独坐，2 单独坐</li>
+                                <li>共 3 个座舱，输出 <code>3</code></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="table-wrap" style="margin-top:12px;">
+                        <table>
+                            <thead><tr><th>范围</th><th>取值</th><th>对本任务意味着什么</th></tr></thead>
+                            <tbody>
+                                <tr><td><code>n</code></td><td>1 ≤ n ≤ 200000</td><td>必须 O(n log n)，两两枚举会超时</td></tr>
+                                <tr><td><code>x</code></td><td>1 ≤ x ≤ 1000000000</td><td>体重可到 10 亿，别用计数数组</td></tr>
+                                <tr><td>每个孩子体重</td><td>1 ≤ 体重 ≤ x</td><td>不会有人比限重还重，最重者总能单独坐</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="quote-box">
+                        <strong>算法提示（来自任务说明）：</strong>先按体重排序，每次安排最重的孩子；如果他能和最轻的孩子同坐，就安排两人一起坐，否则安排他单独坐。
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">4.2</span>判题脚本会检查什么</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>检查项</th><th>内容</th><th>通过时的输出</th></tr></thead>
+                            <tbody>
+                                <tr><td>功能用例</td><td>10 个手写用例（官方样例、单人、正好到限重、超过限重、奇数人数、全部单独坐、需要挑搭档、体重相同、限重为 1、大数）＋ 100 个随机小用例（用固定种子 1090 生成，并用「枚举所有安排方式」求真值）</td><td><code>Functional tests: 110/110</code></td></tr>
+                                <tr><td>命令行</td><td>用官方样例从标准输入运行你的程序，检查输出是否为 <code>3</code></td><td><code>CLI test: PASS</code></td></tr>
+                                <tr><td>规模</td><td>20 万个孩子（<code>[6,4]</code> 重复 10 万次，限重 10），答案应为 100000，最多等 15 秒</td><td><code>Large test: PASS, 0.076s</code></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="note">
+                        <strong>随时可复查：</strong>判题脚本每次都从你指定的文件夹里导入 <code>solution.py</code>，所以 <code>python judge.py v3</code> 检查的是 <code>v3/solution.py</code>。参考实现原样运行的结果是 <code>110/110</code>、<code>CLI test: PASS</code>、<code>Large test: PASS, 0.076s</code>。
+                    </div>
+                    <details class="reveal">
+                        <summary>查看判题脚本 judge.py（82 行，可直接对照）</summary>
+                        <div class="code-card">
+                            <div class="code-head">
+                                <span class="code-name">judge.py</span>
+                                <div class="code-actions">
+                                    <button class="code-btn" type="button" data-copy="#judge-py">复制代码</button>
+                                </div>
+                            </div>
+                            <pre class="code" id="judge-py">"""运行：python judge.py reference；或将 reference 换成 v0、v1 等。"""
+from functools import lru_cache
+import importlib.util
+from pathlib import Path
+import random
+import subprocess
+import sys
+import time
+
+
+def encode(weights, limit):
+    return f"{len(weights)} {limit}\n" + " ".join(map(str, weights)) + "\n"
+
+
+def exhaustive_answer(weights, limit):
+    # 枚举第一个孩子独坐或与任意合适的孩子合坐，取得真正的最小值。
+    @lru_cache(None)
+    def search(remaining):
+        if not remaining:
+            return 0
+        best = 1 + search(remaining[1:])
+        for j in range(1, len(remaining)):
+            if remaining[0] + remaining[j] &lt;= limit:
+                best = min(best, 1 + search(remaining[1:j] + remaining[j + 1:]))
+        return best
+    return search(tuple(weights))
+
+
+def main():
+    folder = sys.argv[1] if len(sys.argv) &gt; 1 else 'reference'
+    path = Path(__file__).resolve().parent / folder / 'solution.py'
+    sys.path.insert(0, str(path.parent))
+    spec = importlib.util.spec_from_file_location('candidate', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    cases = [
+        ('official_sample', [7, 2, 3, 9], 10, 3),
+        ('single', [5], 10, 1),
+        ('exact_limit', [4, 6], 10, 1),
+        ('over_limit', [5, 6], 10, 2),
+        ('odd_count', [2, 2, 2, 2, 2], 10, 3),
+        ('all_single', [6, 7, 8, 9], 10, 4),
+        ('pairing_choice', [1, 2, 8, 9], 10, 2),
+        ('equal_weights', [5, 5, 5, 5], 10, 2),
+        ('unit_capacity', [1, 1, 1], 1, 3),
+        ('large_numbers', [10**9, 1, 999999999], 10**9, 2),
+    ]
+    rng = random.Random(1090)
+    for i in range(100):
+        limit = rng.randint(1, 30)
+        weights = [rng.randint(1, limit) for _ in range(rng.randint(1, 10))]
+        cases.append((f'random_{i}', weights, limit, exhaustive_answer(weights, limit)))
+    passed = 0
+    for name, weights, limit, expected in cases:
+        try:
+            result = module.solve(encode(weights, limit))
+            assert isinstance(result, str), 'solve must return str'
+            assert result.split() == [str(expected)], f'expected {expected}, got {result!r}'
+            passed += 1
+        except Exception as exc:
+            print(f'FAIL {name}: {exc}; weights={weights}, limit={limit}')
+    print(f'Functional tests: {passed}/{len(cases)}')
+    cli = subprocess.run([sys.executable, str(path)], input=encode([7,2,3,9],10),
+                         capture_output=True, text=True, timeout=10)
+    cli_ok = cli.returncode == 0 and cli.stdout.split() == ['3']
+    print(f'CLI test: {"PASS" if cli_ok else "FAIL"}')
+    if not cli_ok:
+        print(cli.stderr)
+    started = time.perf_counter()
+    try:
+        result = subprocess.run([sys.executable, str(path)],
+                 input=encode([6,4] * 100000, 10), capture_output=True, text=True, timeout=15)
+        large_ok = result.returncode == 0 and result.stdout.split() == ['100000']
+        print(f'Large test: {"PASS" if large_ok else "FAIL"}, {time.perf_counter()-started:.3f}s')
+    except subprocess.TimeoutExpired:
+        large_ok = False
+        print('Large test: TIMEOUT (15s)')
+    return 0 if passed == len(cases) and cli_ok and large_ok else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
+</pre>
+                        </div>
+                    </details>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">4.3</span>先把 v0 做出来</h3>
+                    <div class="steps">
+                        <div class="step"><strong>读题手算</strong><span>先用样例把「一舱最多两人」和「限重」算清楚</span></div>
+                        <div class="step"><strong>建 v0 目录</strong><span>新建 <code>v0/solution.py</code>，自己写或照参考实现起步</span></div>
+                        <div class="step"><strong>跑判题</strong><span>在包目录运行 <code>python judge.py v0</code></span></div>
+                        <div class="step"><strong>写解释</strong><span>用几句话说明自己的解法，作为后续对照的基准</span></div>
+                    </div>
+                    <div class="code-card" style="margin-top:14px;">
+                        <div class="code-head">
+                            <span class="code-name">在任务包目录运行</span>
+                            <div class="code-actions">
+                                <button class="code-btn" type="button" data-copy="#cmd-v0">复制命令</button>
+                            </div>
+                        </div>
+                        <pre class="code" id="cmd-v0">python judge.py v0</pre>
+                    </div>
+                    <div class="note warn">
+                        <strong>先跑通，再动刀：</strong>如果 <code>v0</code> 还没到 <code>110/110</code> 就去做四轮修改，后面每条测试失败都难判断是「原本就错」还是「这一轮改坏了」。
+                    </div>
+                    <details class="reveal">
+                        <summary>查看参考实现 reference/solution.py（任务说明第四节允许直接复制起步，也可以自己重写）</summary>
+                        <div class="code-card">
+                            <div class="code-head">
+                                <span class="code-name">reference/solution.py</span>
+                                <div class="code-actions">
+                                    <button class="code-btn" type="button" data-copy="#ref-solution">复制代码</button>
+                                </div>
+                            </div>
+                            <pre class="code" id="ref-solution">"""CSES 1090 Ferris Wheel：排序后，从最轻和最重两端安排。"""
+import sys
+
+
+def parse_input(text):
+    values = list(map(int, text.split()))
+    n, limit = values[:2]
+    return values[2:2 + n], limit
+
+
+def minimum_gondolas(weights, limit):
+    ordered = sorted(weights)
+    left = 0
+    right = len(ordered) - 1
+    cabins = 0
+    while left &lt;= right:
+        # 最重的孩子本轮一定上车；能带上最轻的孩子就一起安排。
+        if left &lt; right and ordered[left] + ordered[right] &lt;= limit:
+            left += 1
+        right -= 1
+        cabins += 1
+    return cabins
+
+
+def solve(text):
+    weights, limit = parse_input(text)
+    return str(minimum_gondolas(weights, limit)) + "\n"
+
+
+if __name__ == '__main__':
+    sys.stdout.write(solve(sys.stdin.read()))
+</pre>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <section class="section section-white" id="rounds" aria-labelledby="rounds-title">
+            <div class="shell">
+                <div class="section-heading">
+                    <p class="section-kicker">Rounds · 四轮修改</p>
+                    <h2 id="rounds-title">同一个程序，四种改法</h2>
+                    <p>每轮都先<strong>复制上一轮的文件夹</strong>，再在新文件夹里改代码，这样上一轮的版本始终可以回退对照。改完立刻跑一次判题，最后保留 v0—v4 五个版本。</p>
+                </div>
+
+                <div class="stage-list">
+                    <div class="stage-card">
+                        <div class="stage-no"><span>v1</span><strong>1</strong></div>
+                        <div class="stage-body">
+                            <h3>改名字：函数和局部变量都换成更易懂的名字</h3>
+                            <p><strong>做什么：</strong>把计算座舱数的函数改名，并把至少两个局部变量改成更易懂的名字，<strong>同步修改调用处</strong>。</p>
+                            <ul>
+                                <li>例如 <code>minimum_gondolas</code> 改为 <code>count_cabins</code></li>
+                                <li>例如 <code>left</code>、<code>right</code> 改为 <code>lightest</code>、<code>heaviest</code>（名字自选，能读懂即可）</li>
+                                <li>改完检查 <code>solve()</code> 里调用的名字也一起改了，否则会 <code>NameError</code></li>
+                            </ul>
+                            <div class="stage-deliver"><strong>验收：</strong><code>python judge.py v1</code> 仍是 <code>110/110</code>；记录里写清「旧名 → 新名」，包括函数和变量各有哪些。</div>
+                        </div>
+                    </div>
+
+                    <div class="stage-card">
+                        <div class="stage-no"><span>v2</span><strong>2</strong></div>
+                        <div class="stage-body">
+                            <h3>改排版：调空行、拆长条件、补一条注释</h3>
+                            <p><strong>做什么：</strong>调整空行，把过长的一行条件拆成多行，并给「能否合坐」的判断补上注释。<strong>逻辑、层级和计算过程必须保持一致。</strong></p>
+                            <ul>
+                                <li>把 <code>if lightest &lt; heaviest and ordered[lightest] + ordered[heaviest] &lt;= limit:</code> 这类长条件按括号或续行拆开</li>
+                                <li>补注释时写「为什么这样判断」，不要只复述代码</li>
+                                <li>不要顺手改掉变量名或算法——那是另外三轮的事</li>
+                            </ul>
+                            <div class="stage-deliver"><strong>验收：</strong><code>python judge.py v2</code> 通过；把 v1 与 v2 用编辑器自带对比看一眼，确认只有空行、换行和注释的差异。</div>
+                        </div>
+                    </div>
+
+                    <div class="stage-card">
+                        <div class="stage-no"><span>v3</span><strong>3</strong></div>
+                        <div class="stage-body">
+                            <h3>拆文件：把计算函数搬到 seating.py</h3>
+                            <p><strong>做什么：</strong>把计算座舱数的完整函数移到新文件 <code>seating.py</code>，<code>solution.py</code> 用 <code>import</code> 导入它，自己只负责读输入和打印答案。</p>
+                            <ul>
+                                <li><code>v3/seating.py</code> 放计算函数；<code>v3/solution.py</code> 里 <code>from seating import count_cabins</code></li>
+                                <li>判题脚本会把版本目录加入 <code>sys.path</code>，所以这样导入能直接工作</li>
+                                <li>两个文件都要留在 <code>v3/</code> 里，缺一个就导入失败</li>
+                            </ul>
+                            <div class="stage-deliver"><strong>验收：</strong><code>python judge.py v3</code> 通过；记录里写清新旧位置：<code>solution.py:count_cabins → seating.py:count_cabins</code>。</div>
+                        </div>
+                    </div>
+
+                    <div class="stage-card">
+                        <div class="stage-no"><span>v4</span><strong>4</strong></div>
+                        <div class="stage-body">
+                            <h3>换实现：把左右下标换成双端队列</h3>
+                            <p><strong>做什么：</strong>用 <code>collections.deque</code> 改写：体重排序后放入队列，每轮 <code>pop()</code> 取出最重的孩子；队列还有人且最轻者能与他合坐时，用 <code>popleft()</code> 取出最轻者；每轮座舱数加一，直到队列为空。</p>
+                            <ul>
+                                <li>函数名和参数保持不变，只换内部实现，方便对照</li>
+                                <li>注意判断顺序：先 <code>pop()</code> 再判断队列是否还有人，否则 <code>popleft()</code> 会取到同一个人</li>
+                                <li>20 万规模要仍然是 O(n log n)，不要改回 <code>list.pop(0)</code>（那是 O(n)）</li>
+                            </ul>
+                            <div class="code-card" style="margin-top:10px;">
+                                <div class="code-head">
+                                    <span class="code-name">示例片段 · deque 版本（示意，可自行改写）</span>
+                                    <div class="code-actions">
+                                        <button class="code-btn" type="button" data-copy="#deque-snip">复制代码</button>
+                                    </div>
+                                </div>
+                                <pre class="code" id="deque-snip">from collections import deque
+
+
+def count_cabins(weights, limit):
+    queue = deque(sorted(weights))   # 队首最轻，队尾最重
+    cabins = 0
+    while queue:
+        heaviest = queue.pop()       # 每轮先安排最重的孩子
+        if queue and queue[0] + heaviest &lt;= limit:
+            queue.popleft()          # 最轻者能合坐，就一起走
+        cabins += 1
+    return cabins</pre>
+                            </div>
+                            <div class="stage-deliver"><strong>验收：</strong><code>python judge.py v4</code> 通过；记录里写出「两种实现的做法差别」，并说明为什么结果一样。</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="note">
+                    <strong>四轮里最容易出问题的三处：</strong>改名时漏改调用处（<code>NameError</code>）、拆文件时忘记把 <code>seating.py</code> 一起复制进新版本（<code>ModuleNotFoundError</code>）、换实现时把 <code>pop()</code> 与 <code>popleft()</code> 的顺序写反（答案偏小）。判题脚本会立刻报出来，但要靠你自己解释是哪一处。
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="record" aria-labelledby="record-title">
+            <div class="shell">
+                <div class="section-heading">
+                    <p class="section-kicker">Record · 实验记录</p>
+                    <h2 id="record-title">每轮都要留一条能复查的记录</h2>
+                    <p>记录不是交作业的仪式：后面写 <code>match_functions.py</code> 时，<strong>「实际对应关系」只能从你的记录里来</strong>，没有记录就没法判断预测是对是错。</p>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">6.1</span>每一轮填什么</h3>
+                    <div class="code-card">
+                        <div class="code-head">
+                            <span class="code-name">实验记录.txt · 每轮一段，格式统一</span>
+                            <div class="code-actions">
+                                <button class="code-btn" type="button" data-copy="#record-tpl">复制模板</button>
+                            </div>
+                        </div>
+                        <pre class="code" id="record-tpl">版本：v0 → v1
+修改类别：改名字
+具体修改：minimum_gondolas 改为 count_cabins；left 改为 lightest；right 改为 heaviest
+函数对应：solution.py:minimum_gondolas → solution.py:count_cabins
+答案检查：通过 110 / 110
+输入输出检查：通过
+规模检查：通过，耗时 0.076 秒
+遇到的问题及修复：无</pre>
+                    </div>
+                    <div class="table-wrap" style="margin-top:12px;">
+                        <table>
+                            <thead><tr><th>字段</th><th>写什么</th><th>为什么重要</th></tr></thead>
+                            <tbody>
+                                <tr><td>版本</td><td><code>v0 → v1</code> 这样的相邻对</td><td>四对版本要和后面的匹配结果一一对上</td></tr>
+                                <tr><td>修改类别</td><td>改名字 / 改排版 / 拆文件 / 换实现</td><td>结论要按类别归纳</td></tr>
+                                <tr><td>具体修改</td><td>每一项「旧 → 新」都写出来</td><td>能复查你是否真的只改了这件事</td></tr>
+                                <tr><td>函数对应</td><td><code>文件:函数 → 文件:函数</code></td><td>匹配实验的「实际答案」就来自这一行</td></tr>
+                                <tr><td>三项检查</td><td>答案数、输入输出、规模耗时</td><td>证明这一轮没有被改坏</td></tr>
+                                <tr><td>问题及修复</td><td>报错原文、你的判断、怎么改好的</td><td>失败过程同样是交付内容</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">6.2</span>测试失败时怎么办</h3>
+                    <div class="mini-grid two">
+                        <div class="panel">
+                            <h4>先保存证据</h4>
+                            <ul>
+                                <li>记下失败的用例名，例如 <code>FAIL pairing_choice</code></li>
+                                <li>保存输入、预期答案和程序输出（判题脚本会打印出来）</li>
+                                <li>不要在没修好的版本上继续往下一轮走</li>
+                            </ul>
+                        </div>
+                        <div class="panel">
+                            <h4>再判断原因</h4>
+                            <ul>
+                                <li>改名 / 排版两轮出问题，多半是改动没同步</li>
+                                <li>拆文件出错，先看导入路径和文件是否都复制了</li>
+                                <li>换实现出错，先用小样例手算对比两种写法</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">6.3</span>四轮完成后要回答的两个问题</h3>
+                    <div class="quote-box">
+                        <strong>问题一：</strong>哪一轮最容易改错？错误具体是什么？测试是怎样发现它的（哪条用例、报了什么）？<br>
+                        <strong>问题二：</strong>挑一个关键用例，解释它检查了哪种情况——例如「正好到限重」检查的是 ≤ 而不是 &lt;，「需要挑搭档」检查的是贪心配对是否正确。
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section section-white" id="match" aria-labelledby="match-title">
+            <div class="shell">
+                <div class="section-heading">
+                    <p class="section-kicker">Match · 函数追踪</p>
+                    <h2 id="match-title">写一个小工具，让它猜「这个函数是从哪来的」</h2>
+                    <p>这是整个任务的重点：用两种简单办法，对四对相邻版本做函数级匹配，然后看哪种办法在哪类改动上失灵。程序不长，但要严格按下面几条规则实现，结果才可比。</p>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">7.1</span>程序要做什么</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>规则</th><th>要求</th></tr></thead>
+                            <tbody>
+                                <tr><td>输入</td><td>两个版本目录，例如 <code>python match_functions.py v0 v1</code>；读取两个版本中的所有 <code>.py</code> 文件</td></tr>
+                                <tr><td>提取</td><td>用 <code>ast</code> 找出<strong>顶层函数</strong>，取函数名与原始代码文本（<code>ast.get_source_segment</code> 可按行号取出原文）</td></tr>
+                                <tr><td>方法 A</td><td>在新版本里，为新函数的同名旧函数投票；找不到同名旧函数就是「未匹配」</td></tr>
+                                <tr><td>方法 B</td><td>用 <code>difflib.SequenceMatcher</code> 比较代码文本，取相似度最高的旧函数；<strong>相似度低于 0.60 输出「未匹配」</strong></td></tr>
+                                <tr><td>并列处理</td><td>相似度并列时，按<strong>文件路径、函数名</strong>排序取名次靠前者，保证结果可复现</td></tr>
+                                <tr><td>输出</td><td>逐个新函数打印：新函数、方法 A 的预测、方法 B 的预测与相似度</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">7.2</span>两种办法的差别</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th></th><th>方法 A：同名匹配</th><th>方法 B：文本相似度</th></tr></thead>
+                            <tbody>
+                                <tr><td>依据</td><td>函数名完全相同</td><td>函数代码文本的相似比例（0—1）</td></tr>
+                                <tr><td>改名字后</td><td>名字一变就找不到</td><td>通常仍能匹配到，只是相似度略降</td></tr>
+                                <tr><td>改排版后</td><td>名字没变，仍能命中</td><td>相似度会被空行、折行、注释拉低</td></tr>
+                                <tr><td>拆文件后</td><td>名字没变就仍能命中，但要知道它在别的文件</td><td>要跨文件比较，路径也会影响并列时的取舍</td></tr>
+                                <tr><td>换实现后</td><td>名字在就还会命中（可能命中一个已经不相似的函数）</td><td>可能直接掉到 0.60 以下，输出「未匹配」</td></tr>
+                                <tr><td>可解释性</td><td>一眼能懂，误判时说不出原因</td><td>有相似度数值，便于说明「差多少」</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="note">这一列「通常 / 可能」都是<strong>待验证的预期</strong>，不是结论。你的对照表里要写实际发生的：命中了没有、相似度是多少、和实际对应关系一致不一致。</div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">7.3</span>输出格式示例</h3>
+                    <div class="code-card">
+                        <div class="code-head">
+                            <span class="code-name">python match_functions.py v0 v1 · 格式示例（数值仅示意）</span>
+                            <div class="code-actions">
+                                <button class="code-btn" type="button" data-copy="#match-out">复制格式</button>
+                            </div>
+                        </div>
+                        <pre class="code" id="match-out">版本对：v0 → v1
+新函数：solution.py:count_cabins
+  方法A：未匹配（旧版本没有同名函数）
+  方法B：solution.py:minimum_gondolas  相似度 0.94
+实际对应：solution.py:minimum_gondolas
+  方法A 正确：否    方法B 正确：是</pre>
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">7.4</span>四对版本要填的对照表</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>版本对</th><th>新函数</th><th>方法 A 预测</th><th>方法 B 预测</th><th>相似度</th><th>实际对应</th><th>A 正确</th><th>B 正确</th></tr></thead>
+                            <tbody>
+                                <tr><td>v0 → v1</td><td><code>count_cabins</code></td><td>待填</td><td>待填</td><td>待填</td><td><code>minimum_gondolas</code></td><td>待填</td><td>待填</td></tr>
+                                <tr><td>v1 → v2</td><td><code>count_cabins</code></td><td>待填</td><td>待填</td><td>待填</td><td><code>count_cabins</code></td><td>待填</td><td>待填</td></tr>
+                                <tr><td>v2 → v3</td><td><code>seating.py:count_cabins</code></td><td>待填</td><td>待填</td><td>待填</td><td><code>solution.py:count_cabins</code></td><td>待填</td><td>待填</td></tr>
+                                <tr><td>v3 → v4</td><td><code>seating.py:count_cabins</code></td><td>待填</td><td>待填</td><td>待填</td><td><code>seating.py:count_cabins</code></td><td>待填</td><td>待填</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="note">
+                        <strong>「实际对应」以你的实验记录为准：</strong>上表只是按四轮改动推出的默认答案，如果你在某一轮里改了别的名字或多拆了一个文件，请按自己的记录修改这张表。
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">7.5</span>写之前的几个提示</h3>
+                    <div class="mini-grid">
+                        <div class="panel">
+                            <h4>ast 侧</h4>
+                            <ul>
+                                <li><code>ast.parse()</code> 解析后遍历 <code>tree.body</code>，筛 <code>ast.FunctionDef</code></li>
+                                <li><code>ast.get_source_segment(source, node)</code> 能直接拿到原文</li>
+                                <li>不要遍历整棵树：本任务只比较顶层函数</li>
+                            </ul>
+                        </div>
+                        <div class="panel">
+                            <h4>相似度侧</h4>
+                            <ul>
+                                <li><code>difflib.SequenceMatcher(None, a, b).ratio()</code> 返回 0—1</li>
+                                <li>先比较原文即可，不必去注释或做 AST 归一化</li>
+                                <li>并列排序用 <code>(路径, 函数名)</code> 作为次级键</li>
+                            </ul>
+                        </div>
+                        <div class="panel">
+                            <h4>验证侧</h4>
+                            <ul>
+                                <li>先用 v0 → v1 手工核对一次：预期是「A 未匹配、B 命中」</li>
+                                <li>再看 v3 → v4 的相似度，判断它是否低于 0.60</li>
+                                <li>四对结果都填进对照表，再写结论</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="note warn">
+                        <strong>这个脚本由你写：</strong>任务说明第七节要求「完成修改实验后，写 match_functions.py」，任务包里也<strong>没有</strong>现成实现，所以本页只给规则、不贴代码；按下面的提示写出来大约 60—100 行。卡住时先把「提取函数」和「比较两个字符串」拆成两个小脚本分别跑通，再拼起来；也可以带着你的半成品和报错来找接应人。
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="delivery" aria-labelledby="delivery-title">
+            <div class="shell">
+                <div class="section-heading">
+                    <p class="section-kicker">Deliver · 交付与自查</p>
+                    <h2 id="delivery-title">四份材料，能复现才算完成</h2>
+                    <p>验收以「能跑、能解释、能复查」为准，不要求代码写得漂亮。判题全过但没有记录和对照表，不算完成。</p>
+                </div>
+
+                <div class="mini-grid two">
+                    <div class="panel">
+                        <h4>1 · v0—v4 五个版本</h4>
+                        <ul>
+                            <li>每个版本都是完整可运行的目录（v3、v4 含两个文件）</li>
+                            <li>每个版本都能通过同一个判题脚本</li>
+                            <li>压缩包或仓库链接，标明哪个是最终版</li>
+                        </ul>
+                    </div>
+                    <div class="panel">
+                        <h4>2 · 实验记录.txt</h4>
+                        <ul>
+                            <li>四轮各一段，字段齐全、格式统一</li>
+                            <li>每轮都写明函数对应关系（这是对照表的依据）</li>
+                            <li>失败过的轮次要留下报错与修复过程</li>
+                        </ul>
+                    </div>
+                    <div class="panel">
+                        <h4>3 · match_functions.py 与运行结果</h4>
+                        <ul>
+                            <li>两种方法都要实现，阈值与并列规则按规则执行</li>
+                            <li>附上对四对相邻版本的实际输出</li>
+                            <li>说明你的输出格式，别人能照着重跑</li>
+                        </ul>
+                    </div>
+                    <div class="panel">
+                        <h4>4 · 一段结论</h4>
+                        <ul>
+                            <li>哪一轮最容易改错、错误是什么、怎么被发现</li>
+                            <li>改名 / 排版 / 拆文件 / 换实现分别怎样影响两种匹配</li>
+                            <li>如果要做得更可靠，你想先改哪一处</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">8.1</span>交付前自查</h3>
+                    <div class="check-list">
+                        <label class="check-item"><input type="checkbox" data-check><span><strong>v0 通过</strong>：<code>python judge.py v0</code> 输出 <code>Functional tests: 110/110</code></span></label>
+                        <label class="check-item"><input type="checkbox" data-check><span><strong>v1—v4 都通过</strong>：四个版本各自判题全过，没有「差不多」的将就版本</span></label>
+                        <label class="check-item"><input type="checkbox" data-check><span><strong>实验记录完整</strong>：四轮都有「函数:函数」的对应关系，没有空着</span></label>
+                        <label class="check-item"><input type="checkbox" data-check><span><strong>每轮是可回退的</strong>：复制上一轮目录再改，旧版本仍然能运行</span></label>
+                        <label class="check-item"><input type="checkbox" data-check><span><strong>match_functions.py 跑通</strong>：四对版本都能输出结果，低于 0.60 时正确显示「未匹配」</span></label>
+                        <label class="check-item"><input type="checkbox" data-check><span><strong>对照表与结论写完</strong>：预测、实际、是否判断正确三列都填了，并解释了四种改动的影响</span></label>
+                    </div>
+                    <div class="progress-wrap">
+                        <div class="progress-bar"><div class="progress-fill" id="check-progress"></div></div>
+                        <span id="check-count">0 / 6</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section section-white" id="contact" aria-labelledby="contact-title">
+            <div class="shell">
+                <div class="section-heading">
+                    <p class="section-kicker">Contact · 接应与联系</p>
+                    <h2 id="contact-title">卡住的时候，把已经做到的部分发过来</h2>
+                    <p>不用等全部做完再联系。带上版本目录、判题输出和自己的判断，能省下很多来回。</p>
+                </div>
+
+                <div class="contact-card">
+                    <div class="contact-main">
+                        <h3>接应人：张敏烨</h3>
+                        <p>负责确认任务范围、查看 v0—v4 与实验记录、讨论函数追踪的结果与后续方向。</p>
+                        <div class="contact-line" style="margin-top:12px;"><span>联系方式</span><span><a class="mail-link" href="mailto:zhzhangminye@163.com">zhzhangminye@163.com</a>（来信请写清姓名）</span></div>
+                        <div class="contact-line"><span>开始前对接</span><span>确认 Python 环境（3.9 及以上）和是否已有做题经验，据此决定要不要先花时间读参考实现</span></div>
+                        <div class="contact-line"><span>遇到困难时</span><span>发来当前版本目录、<code>python judge.py</code> 的完整输出、你判断的原因，以及已经试过的方法</span></div>
+                        <div class="contact-line"><span>第一次交付后</span><span>由接应人查看五个版本、实验记录与对照表，再约定是否继续做多语言或水印方向的扩展</span></div>
+                        <div class="resource-row" style="margin-top:14px;">
+                            <a class="resource-btn solid" href="mailto:zhzhangminye@163.com">发邮件给接应人</a>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <h4>首次联系可以这样说</h4>
+                        <div class="quote-box" style="margin-top:0;">
+                            我想做「摩天轮程序的修改与验证」这个任务，目前会 Python 的……，使用的系统是……。我计划先做出 v0 通过判题，再完成四轮修改和 match_functions.py，希望确认交付方式与后续方向。
+                        </div>
+                        <p style="margin:12px 0 0;color:var(--muted);font-size:0.84rem;">题目原址见 <a class="mail-link" href="https://cses.fi/problemset/task/1090" target="_blank" rel="noreferrer">CSES 1090</a>。在线评测可以在原题页面提交 <code>solution.py</code>；它与本地判题检查的是同一件事，但输入格式按题目页要求为准。</p>
+                    </div>
+                </div>
+
+                <div class="block">
+                    <h3 class="block-title"><span class="idx">9.1</span>这个任务的边界</h3>
+                    <div class="boundary-card">
+                        <h3>不要把「能跑」当成「已经证明」</h3>
+                        <ul>
+                            <li>判题全过只说明答案对，<strong>不代表四轮修改已经被正确识别</strong>，两件事要分别检查。</li>
+                            <li>方法 B 的相似度是一个可解释的数值，<strong>不是「是不是同一个函数」的证据</strong>；阈值 0.60 是入门设定，不是通用标准。</li>
+                            <li>本任务的版本都由你自己制造，<strong>真实场景里改动可能混合出现</strong>，结论只适用于这四对版本。</li>
+                            <li>不要为了「让匹配好看」而回头改记录里的实际对应关系。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="shell footer-inner">
+            <div>本页是任务说明，页面本身不含可运行的解法与匹配程序；版本目录由你自己创建。</div>
+            <div>任务整理：张敏烨 · 题目来源 <a class="mail-link" href="https://cses.fi/problemset/task/1090" target="_blank" rel="noreferrer">CSES 1090</a> · 返回 <a class="mail-link" href="../../agentlab/">AgentLab</a></div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var checks = document.querySelectorAll('[data-check]');
+            var fill = document.getElementById('check-progress');
+            var count = document.getElementById('check-count');
+            if (!checks.length || !fill || !count) return;
+
+            function update() {
+                var done = 0;
+                checks.forEach(function (item) { if (item.checked) done += 1; });
+                count.textContent = done + ' / ' + checks.length;
+                fill.style.width = (done / checks.length * 100) + '%';
+            }
+
+            checks.forEach(function (item) { item.addEventListener('change', update); });
+            update();
+        }());
+
+        (function () {
+            function legacyCopy(text) {
+                var area = document.createElement('textarea');
+                area.value = text;
+                area.setAttribute('readonly', 'readonly');
+                area.style.position = 'fixed';
+                area.style.top = '-1000px';
+                document.body.appendChild(area);
+                area.select();
+                var done = false;
+                try { done = document.execCommand('copy'); } catch (error) { done = false; }
+                document.body.removeChild(area);
+                return done ? Promise.resolve() : Promise.reject(new Error('copy blocked'));
+            }
+
+            function copyText(text) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    return navigator.clipboard.writeText(text).catch(function () {
+                        return legacyCopy(text);
+                    });
+                }
+                return legacyCopy(text);
+            }
+
+            document.querySelectorAll('[data-copy]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var target = document.querySelector(button.dataset.copy);
+                    if (!target) return;
+                    var original = button.textContent;
+                    copyText(target.textContent).then(function () {
+                        button.textContent = '已复制';
+                    }).catch(function () {
+                        try {
+                            var range = document.createRange();
+                            range.selectNodeContents(target);
+                            var selection = window.getSelection();
+                            selection.removeAllRanges();
+                            selection.addRange(range);
+                            button.textContent = '已选中，按 Ctrl+C';
+                        } catch (error) {
+                            button.textContent = '复制失败，请手动选择';
+                        }
+                    }).then(function () {
+                        setTimeout(function () { button.textContent = original; }, 1600);
+                    });
+                });
+            });
+        }());
+    </script>
+</body>
+</html>
